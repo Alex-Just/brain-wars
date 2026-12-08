@@ -600,7 +600,7 @@
 
                 async rejectCell(cell, step) {
                     this.state.hadErrorThisRound = true;
-                    window.BrainWarsChallenge?.noteAnswer?.(false);
+                    window.BrainWarsChallenge?.noteAnswer?.(false, this.state.level);
 
                     cell.classList.add('error-shake');
                     setTimeout(() => cell.classList.remove('error-shake'), 600);

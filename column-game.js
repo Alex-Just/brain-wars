@@ -408,11 +408,11 @@
 		if (!userVal) return;
 
 		if (userVal === state.expectedAnswer) {
-			global.BrainWarsChallenge?.noteAnswer?.(true);
+			global.BrainWarsChallenge?.noteAnswer?.(true, state.level);
 			hooks.handleCorrectInput();
 			return;
 		}
-		global.BrainWarsChallenge?.noteAnswer?.(false);
+		global.BrainWarsChallenge?.noteAnswer?.(false, state.level);
 		hooks.handleWrongInput();
 		if (global.BrainWarsWrongWait) await global.BrainWarsWrongWait.lock();
 	}

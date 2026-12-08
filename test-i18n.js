@@ -389,8 +389,25 @@ check('every graded answer reports to analytics', () => {
     const challenge = fs.readFileSync(path.join(__dirname, 'challenge.js'), 'utf8');
     assert.ok(challenge.includes('recordAnswer'), 'noteAnswer must report to analytics');
     const memory = fs.readFileSync(path.join(__dirname, 'memory-game.js'), 'utf8');
-    assert.ok(memory.includes('noteAnswer?.(true)'), 'memory games must report correct moves');
-    assert.ok(memory.includes('noteAnswer?.(false)'), 'memory games must report wrong moves');
+    assert.ok(memory.includes('noteAnswer?.(true,'), 'memory games must report correct moves with their level');
+    assert.ok(memory.includes('noteAnswer?.(false,'), 'memory games must report wrong moves with their level');
+});
+
+check('every graded answer carries the level being played', () => {
+    const sources = [
+        'challenge.js', 'memory-game.js', 'column-game.js',
+        'operations.html', 'telling-time-es.html', 'time-calculations.html',
+        'money-calculations.html', 'elapsed-time.html', 'unit-conversions.html',
+        'money-problems.html', 'long-multiplication.html'
+    ];
+    sources.forEach((file) => {
+        const source = fs.readFileSync(path.join(__dirname, file), 'utf8');
+        const bare = source.match(/noteAnswer\?\.\((?:true|false)\)/g) || [];
+        assert.deepStrictEqual(bare, [], `${file} must pass the current level to noteAnswer`);
+    });
+    const challenge = fs.readFileSync(path.join(__dirname, 'challenge.js'), 'utf8');
+    assert.ok(/noteAnswer:\s*\(ok,\s*level\)/.test(challenge), 'noteAnswer must take the level');
+    assert.ok(challenge.includes('recordAnswer?.(gameId, ok, level)'), 'challenge.js must forward the level');
 });
 
 check('challenge navigation replaces history so Back never replays a round', () => {

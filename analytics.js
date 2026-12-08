@@ -29,8 +29,12 @@
         return `${prefix}${buffer[0].toString(36)}${buffer[1].toString(36)}`;
     }
 
-    function buildEvent(game, correct, now, device) {
-        return { id: randomId('e-'), game, correct, ts: now, device };
+    function buildEvent(game, correct, now, device, level) {
+        const event = { id: randomId('e-'), game, correct, ts: now, device };
+        // Older pages and queued events have no level; a usable one is always a
+        // positive whole number, so anything else is left off rather than stored.
+        if (Number.isInteger(level) && level > 0) event.level = level;
+        return event;
     }
 
     function enqueue(queue, event, cap) {
@@ -226,8 +230,8 @@
             void flush().catch(() => {});
         };
 
-        const record = (game, correct) => {
-            queue = enqueue(queue, buildEvent(game, correct, now(), device), QUEUE_MAX);
+        const record = (game, correct, level) => {
+            queue = enqueue(queue, buildEvent(game, correct, now(), device, level), QUEUE_MAX);
             persist();
             scheduleFlush(true);
         };
@@ -259,10 +263,10 @@
 
     // The shared answer hook: every game reports each graded tap here. A page on
     // loopback or file:// is never tracked, and analytics never breaks gameplay.
-    function recordAnswer(game, correct) {
+    function recordAnswer(game, correct, level) {
         if (!shouldTrack(global.location)) return false;
         try {
-            ensureReporter().record(game, correct);
+            ensureReporter().record(game, correct, level);
         } catch {
             return false;
         }

@@ -4,6 +4,7 @@ CREATE TABLE IF NOT EXISTS answers (
     correct INTEGER NOT NULL CHECK (correct IN (0, 1)),
     ts INTEGER NOT NULL,
     device TEXT,
+    level INTEGER,
     ip TEXT,
     country TEXT,
     received_at INTEGER NOT NULL

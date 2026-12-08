@@ -906,7 +906,7 @@
                 });
 
                 if (selectedOperator === this.#state.currentProblem.correctOperator) {
-                    window.BrainWarsChallenge?.noteAnswer?.(true);
+                    window.BrainWarsChallenge?.noteAnswer?.(true, this.#state.level);
                     button.classList.add('tapped');
                     
                     // If there were errors this round, decrease level
@@ -970,7 +970,7 @@
                         }, 500);
                     }, 400);
                 } else {
-                    window.BrainWarsChallenge?.noteAnswer?.(false);
+                    window.BrainWarsChallenge?.noteAnswer?.(false, this.#state.level);
                     button.classList.add('wrong');
                     this.#state.hadErrorThisRound = true;  // Mark that there was an error this round
                     if (window.BrainWarsWrongWait) await window.BrainWarsWrongWait.lock();

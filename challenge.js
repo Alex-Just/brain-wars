@@ -245,13 +245,14 @@
         hasStarted: hasStarted,
         practiceUrl: practiceUrl,
         loadPracticeHistory: loadPracticeHistory,
-        // One graded tap: every game reports here. Analytics records it in every
-        // mode; the exam counters only move while a challenge run is active.
-        noteAnswer: (ok) => {
+        // One graded tap: every game reports here with the level it was playing.
+        // Analytics records it in every mode; the exam counters only move while a
+        // challenge run is active.
+        noteAnswer: (ok, level) => {
             const gameId = currentGameId();
             if (gameId) {
                 try {
-                    global.BrainWarsAnalytics?.recordAnswer?.(gameId, ok);
+                    global.BrainWarsAnalytics?.recordAnswer?.(gameId, ok, level);
                 } catch {
                     // Analytics must never break gameplay.
                 }

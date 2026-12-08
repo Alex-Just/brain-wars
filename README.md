@@ -55,7 +55,7 @@ The live app sends one row per graded answer to its own Cloudflare Worker. The r
 
 Challenge mode also reads `GET /practice` for this device's per-game counts over the last three days. That route takes no token, and it returns only game ids and aggregate counts, with no IP, country, timestamps, or event ids.
 
-Every graded tap stores one row. In a multi-step game, each correct step and each wrong tap is its own row. Telling-time ends the round after one tap, so a wrong tap stores one wrong row and no right row for that round.
+Every graded tap stores one row with the game, the level being played, whether it was right, the device, the timestamp, and the country. In a multi-step game, each correct step and each wrong tap is its own row. Telling-time ends the round after one tap, so a wrong tap stores one wrong row and no right row for that round.
 
 Read the rows in the Cloudflare D1 console for database `brain-wars-answers`. Every Sunday at 18:00 UTC, the worker aggregates the past week and emails a progress report to the parent. The report lists overall accuracy, active days, and the top three skills that need practice with arithmetic tips. The worker also serves an interactive preview with per-game progress over the selected range. Deploy steps, limits, report configuration, and queries are in [`analytics-worker/README.md`](analytics-worker/README.md).
 
@@ -148,7 +148,7 @@ brain-wars/
 │                         #   money-problems, elapsed-time, time-calculations,
 │                         #   money-calculations, unit-conversions
 ├── pwa.js                # Registers the service worker on http and https
-├── sw.js                 # Precache and fetch rules. VERSION is v29
+├── sw.js                 # Precache and fetch rules. VERSION is v30
 ├── manifest.json         # PWA name and icons
 ├── icons/                # App icons
 ├── analytics-worker/     # Worker, D1 schema, and Wrangler config

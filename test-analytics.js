@@ -29,13 +29,23 @@ const Analytics = require('./analytics.js');
 
 console.log('analytics client core');
 
-check('buildEvent shapes an event', () => {
-    const event = Analytics.buildEvent('time-calculations', true, 1791700000000, 'dev-1');
+check('buildEvent shapes an event with its level', () => {
+    const event = Analytics.buildEvent('time-calculations', true, 1791700000000, 'dev-1', 12);
     assert.strictEqual(event.game, 'time-calculations');
     assert.strictEqual(event.correct, true);
     assert.strictEqual(event.ts, 1791700000000);
     assert.strictEqual(event.device, 'dev-1');
+    assert.strictEqual(event.level, 12);
     assert.ok(typeof event.id === 'string' && event.id.length >= 8);
+});
+
+check('buildEvent leaves the level off when it is unknown or unusable', () => {
+    const missing = Analytics.buildEvent('time-calculations', true, 1791700000000, 'dev-1');
+    assert.ok(!('level' in missing), 'a missing level must not become a field');
+    const zero = Analytics.buildEvent('time-calculations', true, 1791700000000, 'dev-1', 0);
+    assert.ok(!('level' in zero), 'a zero level is not a real level');
+    const fractional = Analytics.buildEvent('time-calculations', true, 1791700000000, 'dev-1', 1.5);
+    assert.ok(!('level' in fractional), 'a fractional level is not a real level');
 });
 
 check('getDeviceId persists one id and returns the same value', () => {
@@ -213,13 +223,13 @@ async function runAsyncTests() {
             post: async (batch) => { posted.push(batch); return 200; }
         });
         reporter.start();
-        reporter.record('operations', true);
+        reporter.record('operations', true, 5);
         reporter.record('operations', false);
         await reporter.flush();
         assert.strictEqual(posted.length, 1);
         assert.deepStrictEqual(
-            posted[0].map((event) => [event.game, event.correct, event.device]),
-            [['operations', true, 'dev-reporter'], ['operations', false, 'dev-reporter']]
+            posted[0].map((event) => [event.game, event.correct, event.device, event.level]),
+            [['operations', true, 'dev-reporter', 5], ['operations', false, 'dev-reporter', undefined]]
         );
         assert.strictEqual(store.get('brain_wars_answers'), '[]');
     });
@@ -227,7 +237,7 @@ async function runAsyncTests() {
     console.log('analytics worker');
 
     const validEvent = (overrides) => ({
-        id: 'e-0123456789', game: 'time-calculations', correct: true, ts: NOW, device: 'dev-1',
+        id: 'e-0123456789', game: 'time-calculations', correct: true, ts: NOW, device: 'dev-1', level: 7,
         ...overrides
     });
 
@@ -249,13 +259,37 @@ async function runAsyncTests() {
         });
     });
 
+    await checkAsync('the schema and its migration carry the answer level', () => {
+        const schema = fs.readFileSync(path.join(__dirname, 'analytics-worker', 'schema.sql'), 'utf8');
+        assert.ok(/\blevel\s+INTEGER\b/.test(schema), 'schema.sql must define the level column');
+        const migration = fs.readFileSync(
+            path.join(__dirname, 'analytics-worker', 'migrations', '0001-add-answer-level.sql'),
+            'utf8'
+        );
+        assert.ok(
+            migration.includes('ALTER TABLE answers ADD COLUMN level INTEGER'),
+            'the migration must add the column to existing databases'
+        );
+    });
+
+    await checkAsync('the worker guide runs the level migration before deploying', () => {
+        const readme = fs.readFileSync(path.join(__dirname, 'analytics-worker', 'README.md'), 'utf8');
+        assert.ok(readme.includes('0001-add-answer-level.sql'), 'the guide must name the migration');
+    });
+
     await checkAsync('validateEvents accepts a valid event', () => {
         const result = Worker.validateEvents([validEvent()], NOW);
         assert.strictEqual(result.valid.length, 1);
         assert.strictEqual(result.rejected, 0);
         assert.deepStrictEqual(result.valid[0], {
-            id: 'e-0123456789', game: 'time-calculations', correct: 1, ts: NOW, device: 'dev-1'
+            id: 'e-0123456789', game: 'time-calculations', correct: 1, ts: NOW, device: 'dev-1', level: 7
         });
+    });
+
+    await checkAsync('validateEvents accepts an answer without a level from an older client', () => {
+        const result = Worker.validateEvents([validEvent({ level: undefined })], NOW);
+        assert.strictEqual(result.valid.length, 1);
+        assert.strictEqual(result.valid[0].level, null, 'an absent level must be stored as unknown');
     });
 
     await checkAsync('validateEvents rejects bad fields and counts them', () => {
@@ -267,10 +301,15 @@ async function runAsyncTests() {
             validEvent({ ts: NOW + 3 * DAY }),
             validEvent({ ts: NOW - 3 * 365 * DAY }),
             validEvent({ device: '' }),
+            validEvent({ level: 0 }),
+            validEvent({ level: -2 }),
+            validEvent({ level: 2.5 }),
+            validEvent({ level: '7' }),
+            validEvent({ level: null }),
             null
         ], NOW);
         assert.strictEqual(result.valid.length, 1);
-        assert.strictEqual(result.rejected, 7);
+        assert.strictEqual(result.rejected, 12);
     });
 
     await checkAsync('validateEvents rejects malformed batches', () => {
@@ -341,10 +380,10 @@ async function runAsyncTests() {
         assert.strictEqual(db.log.inserts.length, 1);
         const statement = db.log.inserts[0];
         assert.ok(statement.sql.includes('INSERT OR IGNORE INTO answers'));
-        assert.deepStrictEqual(statement.values.slice(0, 5), ['e-0123456789', 'time-calculations', 1, NOW, 'dev-1']);
-        assert.strictEqual(statement.values[5], '203.0.113.7');
-        assert.strictEqual(statement.values[6], 'ES');
-        assert.ok(Number.isInteger(statement.values[7]));
+        assert.deepStrictEqual(statement.values.slice(0, 6), ['e-0123456789', 'time-calculations', 1, NOW, 'dev-1', 7]);
+        assert.strictEqual(statement.values[6], '203.0.113.7');
+        assert.strictEqual(statement.values[7], 'ES');
+        assert.ok(Number.isInteger(statement.values[8]));
     });
 
     await checkAsync('fetch counts ignored rows from meta.changes', async () => {

@@ -1084,7 +1084,7 @@
                 }
                 const status = BrainWarsUnits.check(question, this.#state.typed);
                 if (status === 'correct') {
-                    window.BrainWarsChallenge?.noteAnswer?.(true);
+                    window.BrainWarsChallenge?.noteAnswer?.(true, this.#state.level);
                     this.#handleCorrect();
                     return;
                 }
@@ -1092,7 +1092,7 @@
                     this.#showHint('fill');
                     return;
                 }
-                window.BrainWarsChallenge?.noteAnswer?.(false);
+                window.BrainWarsChallenge?.noteAnswer?.(false, this.#state.level);
                 await this.#handleWrong();
             }
 
@@ -1108,11 +1108,11 @@
                     return;
                 }
                 if (status === 'wrong') {
-                    window.BrainWarsChallenge?.noteAnswer?.(false);
+                    window.BrainWarsChallenge?.noteAnswer?.(false, this.#state.level);
                     await this.#handleTableWrong();
                     return;
                 }
-                window.BrainWarsChallenge?.noteAnswer?.(true);
+                window.BrainWarsChallenge?.noteAnswer?.(true, this.#state.level);
                 this.#handleTableRowCorrect(question, row);
             }
 

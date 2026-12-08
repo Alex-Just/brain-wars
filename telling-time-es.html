@@ -801,7 +801,7 @@
                 const { ANIMATION_DURATION } = this.#config;
 
                 if (selectedPhrase === this.#state.correctPhrase) {
-                    window.BrainWarsChallenge?.noteAnswer?.(true);
+                    window.BrainWarsChallenge?.noteAnswer?.(true, this.#state.level);
                     button.classList.add('tapped');
                     this.#state.lastResult = 'correct';
 
@@ -821,7 +821,7 @@
 
 
                 } else {
-                    window.BrainWarsChallenge?.noteAnswer?.(false);
+                    window.BrainWarsChallenge?.noteAnswer?.(false, this.#state.level);
                     button.classList.add('wrong');
                     this.#state.hadErrorThisRound = true;
                     this.#state.level = Math.max(1, this.#state.level - 1);

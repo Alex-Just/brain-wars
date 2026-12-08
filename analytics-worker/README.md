@@ -83,6 +83,16 @@ The response is `{ "period": { "since", "now", "days" }, "games": [{ "game", "to
 
 This route is intentionally token-free so the static app can call it. The device id is the random `brain_wars_device` value stored on that device; it is not an account or a personal identifier.
 
+## Existing database
+
+The `level` column was added after the first release. Run the migration once against the live D1 database before deploying a worker that writes it:
+
+```bash
+npx wrangler d1 execute brain-wars-answers --remote --file=./migrations/0001-add-answer-level.sql
+```
+
+A fresh database gets the column from `schema.sql`.
+
 ## Deploy
 
 A push to `master` that touches `analytics-worker/`, `test-analytics.js`, or the deploy workflow runs [`.github/workflows/deploy-analytics-worker.yml`](../.github/workflows/deploy-analytics-worker.yml). The job runs the analytics tests, deploys with Wrangler, then smoke-checks the live preview.
@@ -102,7 +112,7 @@ npx wrangler deploy
 
 `wrangler.toml` names the worker, binds the database as `DB`, and sets the crons. Deploy `worker.mjs`.
 
-When you change `analytics.js` or the precache list, bump `VERSION` in `sw.js` in the same commit and push `master`. The service worker caches `analytics.js`. The installed app loads the new file on the next visit. The current `VERSION` is `v29`.
+When you change `analytics.js` or the precache list, bump `VERSION` in `sw.js` in the same commit and push `master`. The service worker caches `analytics.js`. The installed app loads the new file on the next visit. The current `VERSION` is `v30`.
 
 ## Read the rows
 
@@ -111,6 +121,7 @@ Open the Cloudflare D1 console for database `brain-wars-answers`.
 ```sql
 SELECT datetime(ts / 1000, 'unixepoch') AS when_utc,
        game,
+       level,
        correct,
        device,
        country
@@ -120,12 +131,12 @@ ORDER BY ts DESC
 LIMIT 50;
 ```
 
-`correct` is `1` for a right attempt and `0` for a wrong attempt. `ts` is the device clock, in milliseconds.
+`correct` is `1` for a right attempt and `0` for a wrong attempt. `level` is the game level at the moment of the attempt; it is `NULL` for rows written before the column existed and for events from older cached pages. `ts` is the device clock, in milliseconds.
 
 When you know the device, query that id:
 
 ```sql
-SELECT datetime(ts / 1000, 'unixepoch') AS when_utc, game, correct
+SELECT datetime(ts / 1000, 'unixepoch') AS when_utc, game, level, correct
 FROM answers
 WHERE device IN ('paste-id-here')
 ORDER BY ts DESC;
@@ -136,7 +147,7 @@ The installed app and Safari on one phone keep separate storage. One phone can p
 From this directory, the same query runs in the terminal:
 
 ```bash
-npx wrangler d1 execute brain-wars-answers --remote --command "SELECT datetime(ts / 1000, 'unixepoch') AS when_utc, game, correct, device, country FROM answers ORDER BY ts DESC LIMIT 50"
+npx wrangler d1 execute brain-wars-answers --remote --command "SELECT datetime(ts / 1000, 'unixepoch') AS when_utc, game, level, correct, device, country FROM answers ORDER BY ts DESC LIMIT 50"
 ```
 
 ## Check the endpoint

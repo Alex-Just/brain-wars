@@ -859,7 +859,7 @@
             }
 
             #handleCorrect() {
-                window.BrainWarsChallenge?.noteAnswer?.(true);
+                window.BrainWarsChallenge?.noteAnswer?.(true, this.#state.level);
                 const cell = this.#state.activeCell;
                 const step = this.#state.problem.steps[this.#state.stepIndex];
                 // Show the carried unit as +1 above the column
@@ -885,7 +885,7 @@
             }
 
             async #handleWrong() {
-                window.BrainWarsChallenge?.noteAnswer?.(false);
+                window.BrainWarsChallenge?.noteAnswer?.(false, this.#state.level);
                 this.#state.hadErrorThisRound = true;
                 const cell = this.#state.activeCell;
                 cell.classList.add('error-shake');

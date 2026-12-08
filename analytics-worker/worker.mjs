@@ -56,14 +56,21 @@ export function validateEvents(events, now) {
     const valid = [];
     let rejected = 0;
     for (const event of events) {
-        const ok = event && typeof event === 'object' &&
+        // level is optional so queued events and older cached pages still count as
+        // answers; when a client sends one it must be a real level.
+        const levelOk = event && (event.level === undefined ||
+            (Number.isInteger(event.level) && event.level >= 1));
+        const ok = event && typeof event === 'object' && levelOk &&
             typeof event.id === 'string' && event.id.length >= 8 && event.id.length <= 64 &&
             GAME_IDS.includes(event.game) &&
             typeof event.correct === 'boolean' &&
             Number.isInteger(event.ts) && event.ts >= now - TS_PAST_MS && event.ts <= now + TS_FUTURE_MS &&
             typeof event.device === 'string' && event.device.length >= 1 && event.device.length <= 64;
         if (ok) {
-            valid.push({ id: event.id, game: event.game, correct: event.correct ? 1 : 0, ts: event.ts, device: event.device });
+            valid.push({
+                id: event.id, game: event.game, correct: event.correct ? 1 : 0, ts: event.ts,
+                device: event.device, level: event.level === undefined ? null : event.level
+            });
         } else {
             rejected += 1;
         }
@@ -200,8 +207,8 @@ async function handleIngest(request, env, cors) {
     for (let start = 0; start < checked.valid.length; start += INSERT_CHUNK) {
         const chunk = checked.valid.slice(start, start + INSERT_CHUNK);
         const statements = chunk.map((event) => env.DB.prepare(
-            'INSERT OR IGNORE INTO answers (id, game, correct, ts, device, ip, country, received_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
-        ).bind(event.id, event.game, event.correct, event.ts, event.device, ip, country, now));
+            'INSERT OR IGNORE INTO answers (id, game, correct, ts, device, level, ip, country, received_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        ).bind(event.id, event.game, event.correct, event.ts, event.device, event.level, ip, country, now));
         const results = await env.DB.batch(statements);
         inserted += results.reduce((sum, result) => sum + (result.meta ? result.meta.changes : 0), 0);
     }

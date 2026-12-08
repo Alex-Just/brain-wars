@@ -252,7 +252,7 @@
     }
 
     async handleWrongMove(square) {
-      globalThis.BrainWarsChallenge?.noteAnswer?.(false);
+      globalThis.BrainWarsChallenge?.noteAnswer?.(false, this.level);
       this.isPlayerTurn = false;
       this.consecutiveErrors++;
       this.setMessage(this.keys.tryAgain);
@@ -295,7 +295,7 @@
     }
 
     async handleCorrectMove(square) {
-      globalThis.BrainWarsChallenge?.noteAnswer?.(true);
+      globalThis.BrainWarsChallenge?.noteAnswer?.(true, this.level);
       // Reset consecutive errors on correct move
       this.consecutiveErrors = 0;
 
