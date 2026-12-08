@@ -410,6 +410,14 @@ check('every graded answer carries the level being played', () => {
     assert.ok(challenge.includes('recordAnswer?.(gameId, ok, level)'), 'challenge.js must forward the level');
 });
 
+check('long division grades through the shared column submit', () => {
+    const source = fs.readFileSync(path.join(__dirname, 'long-division.html'), 'utf8');
+    assert.ok(
+        source.includes('BrainWarsColumnGame.submitCurrentInput(this.#ctx())'),
+        'long division must report each graded tap through the shared submit'
+    );
+});
+
 check('challenge navigation replaces history so Back never replays a round', () => {
     // Steps used to push history entries, so Back revisited an earlier round and the
     // stale-tab redirect threw the player forward again: a visible bounce. Replacing

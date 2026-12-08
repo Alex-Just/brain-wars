@@ -183,6 +183,7 @@ check('the worker guide documents the live ingest and the rate limit', () => {
 });
 
 const Games = require('./games.js');
+const ColumnGame = require('./column-game.js');
 
 // A rejected run exits like a failed test: the promise chain below ends in .catch,
 // and any stray rejection is caught by the handler.
@@ -209,6 +210,26 @@ async function runAsyncTests() {
     }
 
     console.log('analytics reporter');
+    await checkAsync('the shared column submit reports both outcomes with the level', async () => {
+        const calls = [];
+        const previous = globalThis.BrainWarsChallenge;
+        globalThis.BrainWarsChallenge = { noteAnswer: (ok, level) => calls.push([ok, level]) };
+        try {
+            await ColumnGame.submitCurrentInput({
+                state: { level: 6, currentInput: '12', expectedAnswer: '12' },
+                hooks: { handleCorrectInput() {}, handleWrongInput() {} }
+            });
+            await ColumnGame.submitCurrentInput({
+                state: { level: 9, currentInput: '7', expectedAnswer: '8' },
+                hooks: { handleCorrectInput() {}, handleWrongInput() {} }
+            });
+        } finally {
+            if (previous === undefined) delete globalThis.BrainWarsChallenge;
+            else globalThis.BrainWarsChallenge = previous;
+        }
+        assert.deepStrictEqual(calls, [[true, 6], [false, 9]]);
+    });
+
     await checkAsync('a reporter queues and flushes every graded answer', async () => {
         const store = new Map();
         const storage = {
